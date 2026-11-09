@@ -1,0 +1,121 @@
+{
+  "manifest_version": 1,
+  "api_version": 2,
+  "id": "mqtt-entity-probe",
+  "version": "@VERSION@",
+  "architecture": "@ARCH@",
+  "i18n": {
+    "default": {
+      "name": "MQTT entity probe",
+      "description": "Temporary MQTT and MCP method reuse acceptance fixture."
+    },
+    "zh": {
+      "name": "MQTT 实体验证",
+      "description": "临时验证 MQTT 与 MCP 复用公开方法。"
+    },
+    "zh-TW": {
+      "name": "MQTT 實體驗證",
+      "description": "暫時驗證 MQTT 與 MCP 共用公開方法。"
+    }
+  },
+  "kind": "service",
+  "permissions": [],
+  "capabilities": [],
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "secret_fields": [],
+  "methods": [
+    {
+      "name": "status",
+      "command": [
+        "bin/probe",
+        "status"
+      ],
+      "timeout_seconds": 3
+    },
+    {
+      "name": "trigger",
+      "command": [
+        "bin/probe",
+        "trigger"
+      ],
+      "timeout_seconds": 3
+    }
+  ],
+  "contributions": [
+    {
+      "point": "extend.mqtt",
+      "id": "counter",
+      "version": 1,
+      "method": "status",
+      "data": {
+        "component": "sensor",
+        "name": "Probe counter",
+        "state_key": "calls",
+        "i18n": {
+          "default": {
+            "name": "Probe counter"
+          },
+          "zh": {
+            "name": "验证计数"
+          },
+          "zh-TW": {
+            "name": "驗證計數"
+          }
+        }
+      }
+    },
+    {
+      "point": "extend.mqtt",
+      "id": "trigger",
+      "version": 1,
+      "method": "trigger",
+      "data": {
+        "component": "button",
+        "name": "Increment probe counter",
+        "i18n": {
+          "default": {
+            "name": "Increment probe counter"
+          },
+          "zh": {
+            "name": "增加验证计数"
+          },
+          "zh-TW": {
+            "name": "增加驗證計數"
+          }
+        }
+      }
+    },
+    {
+      "point": "extend.mcp",
+      "id": "trigger",
+      "version": 1,
+      "method": "trigger",
+      "data": {
+        "description": "Increment the shared MQTT and MCP probe counter.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      }
+    }
+  ],
+  "healthcheck": {
+    "type": "exec",
+    "command": [
+      "bin/probe",
+      "--health"
+    ],
+    "timeout_seconds": 3
+  },
+  "resource_limits": {
+    "memory_max": "8M",
+    "cpu_quota": "5%",
+    "tasks_max": 8,
+    "limit_nofile": 32
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "columns": 1,
+  "sections": [
+    {
+      "title": "Connection",
+      "i18n": {
+        "default": "Connection",
+        "zh": "连接",
+        "zh-TW": "連線"
+      },
+      "columns": 1,
+      "settings": [
+        "broker",
+        "broker_port",
+        "username",
+        "password",
+        "tls",
+        "ca_file"
+      ]
+    },
+    {
+      "title": "Home Assistant",
+      "i18n": {
+        "default": "Home Assistant",
+        "zh": "Home Assistant",
+        "zh-TW": "Home Assistant"
+      },
+      "columns": 1,
+      "settings": [
+        "discovery",
+        "discovery_prefix",
+        "topic_prefix",
+        "state_interval"
+      ]
+    },
+    {
+      "title": "Controls",
+      "i18n": {
+        "default": "Controls",
+        "zh": "控制",
+        "zh-TW": "控制"
+      },
+      "columns": 1,
+      "settings": [
+        "atx_control",
+        "allowed_plugins"
+      ]
+    }
+  ]
+}

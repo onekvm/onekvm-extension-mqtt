@@ -1,0 +1,60 @@
+{
+  "manifest_version": 1,
+  "api_version": 2,
+  "id": "mqtt-point-conflict-probe",
+  "version": "@VERSION@",
+  "architecture": "@ARCH@",
+  "i18n": {
+    "default": {
+      "name": "Point conflict probe",
+      "description": "Temporary extension point collision acceptance fixture."
+    },
+    "zh": {
+      "name": "扩展点冲突验证",
+      "description": "临时验证重名扩展点会被拒绝。"
+    },
+    "zh-TW": {
+      "name": "擴充點衝突驗證",
+      "description": "暫時驗證同名擴充點會被拒絕。"
+    }
+  },
+  "kind": "service",
+  "permissions": [],
+  "capabilities": [],
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "secret_fields": [],
+  "methods": [
+    {
+      "name": "noop",
+      "command": [
+        "bin/probe"
+      ],
+      "timeout_seconds": 3
+    }
+  ],
+  "contributions": [],
+  "healthcheck": {
+    "type": "exec",
+    "command": [
+      "bin/probe",
+      "--health"
+    ],
+    "timeout_seconds": 3
+  },
+  "resource_limits": {
+    "memory_max": "8M",
+    "cpu_quota": "5%",
+    "tasks_max": 8,
+    "limit_nofile": 32
+  },
+  "extension_points": [
+    {
+      "id": "extend.mcp",
+      "version": 1
+    }
+  ]
+}

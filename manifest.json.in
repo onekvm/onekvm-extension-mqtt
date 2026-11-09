@@ -1,0 +1,217 @@
+{
+  "manifest_version": 1,
+  "id": "mqtt",
+  "i18n": {
+    "default": {
+      "name": "MQTT",
+      "description": "Connects OneKVM to MQTT and Home Assistant for device status and available ATX controls."
+    },
+    "zh": {
+      "name": "MQTT",
+      "description": "通过 MQTT 和 Home Assistant 查看设备状态，并使用设备支持的 ATX 控制。"
+    },
+    "zh-TW": {
+      "name": "MQTT",
+      "description": "透過 MQTT 與 Home Assistant 查看裝置狀態，並使用裝置支援的 ATX 控制。"
+    }
+  },
+  "version": "@VERSION@",
+  "api_version": 2,
+  "architecture": "@ARCH@",
+  "kind": "service",
+  "author": "OneKVM",
+  "homepage": "https://github.com/onekvm/onekvm-extension-mqtt",
+  "entrypoint": "bin/onekvm-mqtt",
+  "permissions": [
+    "network"
+  ],
+  "capabilities": [
+    "atx",
+    "extensions.contributions"
+  ],
+  "extension_points": [
+    {
+      "id": "extend.mqtt",
+      "version": 1
+    }
+  ],
+  "methods": [
+    {
+      "name": "status",
+      "command": [
+        "bin/onekvm-mqtt",
+        "--status"
+      ],
+      "timeout_seconds": 5
+    }
+  ],
+  "icon": {
+    "source": "lucide",
+    "name": "radio-tower"
+  },
+  "page": {
+    "title": "MQTT",
+    "renderer": "layout",
+    "entrypoint": "web/page.json",
+    "icon": {
+      "source": "lucide",
+      "name": "radio-tower"
+    }
+  },
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "broker": {
+        "type": "string",
+        "title": "Broker address",
+        "default": "",
+        "i18n": {
+          "default": "Broker address",
+          "zh": "Broker 地址",
+          "zh-TW": "Broker 位址"
+        },
+        "maxLength": 253
+      },
+      "broker_port": {
+        "type": "integer",
+        "title": "Port",
+        "default": 1883,
+        "i18n": {
+          "default": "Port",
+          "zh": "端口",
+          "zh-TW": "連接埠"
+        },
+        "minimum": 1,
+        "maximum": 65535
+      },
+      "username": {
+        "type": "string",
+        "title": "Username",
+        "default": "",
+        "i18n": {
+          "default": "Username",
+          "zh": "用户名",
+          "zh-TW": "使用者名稱"
+        },
+        "maxLength": 256
+      },
+      "password": {
+        "type": "string",
+        "title": "Password",
+        "default": "",
+        "i18n": {
+          "default": "Password",
+          "zh": "密码",
+          "zh-TW": "密碼"
+        },
+        "format": "password",
+        "maxLength": 1024
+      },
+      "tls": {
+        "type": "boolean",
+        "title": "TLS",
+        "default": false,
+        "i18n": {
+          "default": "TLS",
+          "zh": "TLS",
+          "zh-TW": "TLS"
+        }
+      },
+      "ca_file": {
+        "type": "string",
+        "title": "CA certificate file",
+        "default": "/etc/ssl/certs/ca-certificates.crt",
+        "i18n": {
+          "default": "CA certificate file",
+          "zh": "CA 证书文件",
+          "zh-TW": "CA 憑證檔案"
+        },
+        "maxLength": 512
+      },
+      "topic_prefix": {
+        "type": "string",
+        "title": "Topic prefix",
+        "default": "onekvm",
+        "i18n": {
+          "default": "Topic prefix",
+          "zh": "主题前缀",
+          "zh-TW": "主題前綴"
+        },
+        "maxLength": 128
+      },
+      "discovery": {
+        "type": "boolean",
+        "title": "Home Assistant discovery",
+        "default": true,
+        "i18n": {
+          "default": "Home Assistant discovery",
+          "zh": "Home Assistant 自动发现",
+          "zh-TW": "Home Assistant 自動探索"
+        }
+      },
+      "discovery_prefix": {
+        "type": "string",
+        "title": "Discovery prefix",
+        "default": "homeassistant",
+        "i18n": {
+          "default": "Discovery prefix",
+          "zh": "发现主题前缀",
+          "zh-TW": "探索主題前綴"
+        },
+        "maxLength": 128
+      },
+      "state_interval": {
+        "type": "integer",
+        "title": "State refresh interval (seconds)",
+        "default": 5,
+        "i18n": {
+          "default": "State refresh interval (seconds)",
+          "zh": "状态刷新间隔（秒）",
+          "zh-TW": "狀態更新間隔（秒）"
+        },
+        "minimum": 2,
+        "maximum": 300
+      },
+      "atx_control": {
+        "type": "boolean",
+        "title": "ATX control",
+        "default": true,
+        "i18n": {
+          "default": "ATX control",
+          "zh": "ATX 控制",
+          "zh-TW": "ATX 控制"
+        }
+      },
+      "allowed_plugins": {
+        "type": "string",
+        "title": "Allowed plugin IDs (comma-separated)",
+        "default": "",
+        "i18n": {
+          "default": "Allowed plugin IDs (comma-separated)",
+          "zh": "允许接入的插件 ID（逗号分隔）",
+          "zh-TW": "允許接入的外掛 ID（逗號分隔）"
+        },
+        "maxLength": 4096
+      }
+    }
+  },
+  "secret_fields": [
+    "/password"
+  ],
+  "memory_budget": "4M",
+  "resource_limits": {
+    "memory_max": "32M",
+    "cpu_quota": "10%",
+    "tasks_max": 8,
+    "limit_nofile": 32
+  },
+  "healthcheck": {
+    "type": "exec",
+    "command": [
+      "bin/onekvm-mqtt",
+      "--health"
+    ],
+    "timeout_seconds": 5
+  }
+}
