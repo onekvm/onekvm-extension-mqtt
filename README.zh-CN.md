@@ -2,8 +2,8 @@
 
 [English](README.md)
 
-连接外部 MQTT Broker，让 Home Assistant 查看 OneKVM 状态并操作设备支持的
-ATX 控制。MQTT 插件可独立于 MCP 启用，设备上不安装 Broker。
+连接外部 MQTT Broker，让 Home Assistant 查看 OneKVM 状态并执行设备支持的
+ATX 操作。MQTT 插件可独立于 MCP 启用，设备上不安装 Broker。
 
 安装 `onekvm-extension-mqtt`，打开插件设置，填写 Broker 地址、端口，并按需
 配置用户名、密码和 TLS，保存即可。Broker 地址留空时服务等待配置。TLS 使用
@@ -29,8 +29,8 @@ Broker 须支持 MQTT 5。命令订阅使用 QoS 0，拒绝保留消息，包括
 使用保留的 QoS 1 消息。Broker 重连或 Home Assistant 启动后重新发布发现配置；
 正常停用会删除发现配置，意外断线则保留实体并显示不可用。
 
-其他插件可以声明 `extend.mqtt` v1 实体。在“允许接入的插件 ID”中填写其 ID，
-用逗号分隔后保存即可接入，默认不接入其他插件。
+其他插件可以声明 `extend.mqtt` v1 实体。在“允许提供实体的插件 ID”中填写其 ID，
+用逗号分隔后保存即可接入，默认不接入其他插件实体。
 格式见[实体贡献协议](docs/entity-contributions-v1.md)。
 
 查看本地连接状态：

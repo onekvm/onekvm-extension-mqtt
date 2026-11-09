@@ -34,7 +34,7 @@ birth message republish discovery; graceful disable removes published discovery.
 After an unexpected disconnect, entities remain discoverable but unavailable.
 
 Other plugins can contribute `extend.mqtt` version 1 entities. Enter their IDs
-in **Allowed plugin IDs**, separated by commas, to expose them. The default
+in **Plugin IDs allowed to contribute entities**, separated by commas, to expose them. The default
 allowlist is empty. See [the entity contract](docs/entity-contributions-v1.md).
 
 Check local runtime status with:

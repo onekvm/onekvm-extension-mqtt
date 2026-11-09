@@ -4,15 +4,15 @@
   "i18n": {
     "default": {
       "name": "MQTT",
-      "description": "Connects OneKVM to MQTT and Home Assistant for device status and available ATX controls."
+      "description": "Connects OneKVM to MQTT and Home Assistant to expose device status and available ATX controls."
     },
     "zh": {
       "name": "MQTT",
-      "description": "通过 MQTT 和 Home Assistant 查看设备状态，并使用设备支持的 ATX 控制。"
+      "description": "通过 MQTT 连接 Home Assistant，查看设备状态并执行设备支持的 ATX 操作。"
     },
     "zh-TW": {
       "name": "MQTT",
-      "description": "透過 MQTT 與 Home Assistant 查看裝置狀態，並使用裝置支援的 ATX 控制。"
+      "description": "透過 MQTT 連線到 Home Assistant，查看裝置狀態並執行裝置支援的 ATX 操作。"
     }
   },
   "version": "@VERSION@",
@@ -147,7 +147,7 @@
         "i18n": {
           "default": "Home Assistant discovery",
           "zh": "Home Assistant 自动发现",
-          "zh-TW": "Home Assistant 自動探索"
+          "zh-TW": "Home Assistant 自動發現"
         }
       },
       "discovery_prefix": {
@@ -157,7 +157,7 @@
         "i18n": {
           "default": "Discovery prefix",
           "zh": "发现主题前缀",
-          "zh-TW": "探索主題前綴"
+          "zh-TW": "發現主題前綴"
         },
         "maxLength": 128
       },
@@ -185,12 +185,12 @@
       },
       "allowed_plugins": {
         "type": "string",
-        "title": "Allowed plugin IDs (comma-separated)",
+        "title": "Plugin IDs allowed to contribute entities (comma-separated)",
         "default": "",
         "i18n": {
-          "default": "Allowed plugin IDs (comma-separated)",
-          "zh": "允许接入的插件 ID（逗号分隔）",
-          "zh-TW": "允許接入的外掛 ID（逗號分隔）"
+          "default": "Plugin IDs allowed to contribute entities (comma-separated)",
+          "zh": "允许提供实体的插件 ID（逗号分隔）",
+          "zh-TW": "允許提供實體的外掛 ID（逗號分隔）"
         },
         "maxLength": 4096
       }
