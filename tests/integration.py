@@ -54,7 +54,7 @@ class Integration(unittest.TestCase):
             def do_GET(self):
                 if self.headers.get("X-OneKVM-Extension") != "mqtt":
                     return self.answer({}, 403)
-                if self.path == "/api/atx/status":
+                if self.path == "/api/power/status":
                     return self.answer({"available": True, "pwr_led": True, "hdd_led": False})
                 if self.path == "/api/extensions/points/extend.mqtt":
                     return self.answer(test.entries, 503 if test.registry_failed else 200)
@@ -62,7 +62,7 @@ class Integration(unittest.TestCase):
 
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-                if self.path.startswith("/api/atx/action/"):
+                if self.path.startswith("/api/power/action/"):
                     test.actions.append(self.path.rsplit("/", 1)[1])
                     return self.answer({})
                 value = json.loads(body)
@@ -158,6 +158,7 @@ class Integration(unittest.TestCase):
         self.start()
         config_topic = f"homeassistant/button/{self.device}/power-short/config"
         self.wait(lambda: any(topic == config_topic and payload for topic, payload in self.messages))
+        self.wait(lambda: (self.topic + "/power/availability", "online") in self.messages)
         self.wait(lambda: (self.topic + "/state/power", "ON") in self.messages)
         self.wait(lambda: (self.topic + "/state/example__temperature", "42") in self.messages)
         self.assertEqual(self.actions, [])

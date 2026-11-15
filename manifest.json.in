@@ -4,15 +4,15 @@
   "i18n": {
     "default": {
       "name": "MQTT",
-      "description": "Connects OneKVM to MQTT and Home Assistant to expose device status and available ATX controls."
+      "description": "Connects OneKVM to MQTT and Home Assistant to expose device status and available power controls."
     },
     "zh": {
       "name": "MQTT",
-      "description": "通过 MQTT 连接 Home Assistant，查看设备状态并执行设备支持的 ATX 操作。"
+      "description": "通过 MQTT 连接 Home Assistant，查看设备状态并使用设备支持的电源控制。"
     },
     "zh-TW": {
       "name": "MQTT",
-      "description": "透過 MQTT 連線到 Home Assistant，查看裝置狀態並執行裝置支援的 ATX 操作。"
+      "description": "透過 MQTT 連線到 Home Assistant，查看裝置狀態並使用裝置支援的電源控制。"
     }
   },
   "version": "@VERSION@",
@@ -26,7 +26,7 @@
     "network"
   ],
   "capabilities": [
-    "atx",
+    "power",
     "extensions.contributions"
   ],
   "extension_points": [
@@ -173,14 +173,14 @@
         "minimum": 2,
         "maximum": 300
       },
-      "atx_control": {
+      "power_control": {
         "type": "boolean",
-        "title": "ATX control",
+        "title": "Power control",
         "default": true,
         "i18n": {
-          "default": "ATX control",
-          "zh": "ATX 控制",
-          "zh-TW": "ATX 控制"
+          "default": "Power control",
+          "zh": "电源控制",
+          "zh-TW": "電源控制"
         }
       },
       "allowed_plugins": {

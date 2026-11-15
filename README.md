@@ -13,7 +13,7 @@ using the selected CA file; the default is the system CA bundle.
 With Home Assistant's MQTT integration configured for the same broker, discovery
 adds one OneKVM device with connection status and, when supported, the computer's
 power indicator, disk indicator, power button, force-off button and reset button.
-ATX control can be disabled independently. These buttons operate the connected
+Power control can be disabled independently. These buttons operate the connected
 computer. State refresh defaults to five seconds and accepts 2–300 seconds.
 
 The client ID is `onekvm-<machine-id>`. Topics use
@@ -23,7 +23,7 @@ The client ID is `onekvm-<machine-id>`. Topics use
 | --- | --- |
 | `availability` | Retained `online` / `offline`; last will reports lost connections. |
 | `state/power`, `state/disk` | Retained `ON` / `OFF`, when the indicators exist. |
-| `command/power-short`, `command/power-long`, `command/reset` | Non-retained `PRESS`; requires ATX control to be enabled. |
+| `command/power-short`, `command/power-long`, `command/reset` | Non-retained `PRESS`; requires power control to be enabled. |
 | `result` | Non-retained `ok`, `failed` or `busy` for a control request. |
 
 Command subscriptions use MQTT 5, QoS 0, and reject retained messages, including

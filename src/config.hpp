@@ -29,7 +29,7 @@ inline bool topic(const std::string &value) {
 struct Config {
   std::string broker, username, password, device_id, prefix, discovery_prefix, ca_file;
   int port = 1883, interval = 5;
-  bool tls = false, discovery = true, atx_control = true;
+  bool tls = false, discovery = true, power_control = true;
   std::set<std::string> allowed_plugins;
   std::string root() const { return prefix + "/" + device_id; }
 };
@@ -46,7 +46,7 @@ inline Config load_config() {
   result.prefix = str(value.get(), "topic_prefix", "onekvm");
   result.discovery_prefix = str(value.get(), "discovery_prefix", "homeassistant");
   result.discovery = boolean(value.get(), "discovery", true);
-  result.atx_control = boolean(value.get(), "atx_control", true);
+  result.power_control = boolean(value.get(), "power_control", true);
   result.interval = number(value.get(), "state_interval", 5);
   auto identity = read_file(env("ONEKVM_MACHINE_ID_FILE", "/etc/machine-id"));
   while (!identity.empty() && std::isspace(static_cast<unsigned char>(identity.back()))) identity.pop_back();

@@ -2,8 +2,8 @@
 
 [English](README.md)
 
-连接外部 MQTT Broker，让 Home Assistant 查看 OneKVM 状态并执行设备支持的
-ATX 操作。MQTT 插件可独立于 MCP 启用，设备上不安装 Broker。
+连接外部 MQTT Broker，让 Home Assistant 查看 OneKVM 状态并使用设备支持的
+电源控制。MQTT 插件可独立于 MCP 启用，设备上不安装 Broker。
 
 安装 `onekvm-extension-mqtt`，打开插件设置，填写 Broker 地址、端口，并按需
 配置用户名、密码和 TLS，保存即可。Broker 地址留空时服务等待配置。TLS 使用
@@ -11,7 +11,7 @@ ATX 操作。MQTT 插件可独立于 MCP 启用，设备上不安装 Broker。
 
 Home Assistant 的 MQTT 集成连接同一个 Broker 后，会自动发现一个 OneKVM
 设备。实体包括连接状态，以及设备支持的电源灯、硬盘灯、电源短按、强制关机
-和重启。ATX 按钮操作的是被控计算机，可在设置中关闭 ATX 控制。
+和重启。这些按钮操作的是被控计算机，可在设置中关闭电源控制。
 状态默认每 5 秒刷新，可设为 2–300 秒。
 
 客户端 ID 为 `onekvm-<machine-id>`，主题位于
@@ -21,7 +21,7 @@ Home Assistant 的 MQTT 集成连接同一个 Broker 后，会自动发现一个
 | --- | --- |
 | `availability` | 保留的 `online` / `offline`；连接意外断开时通过遗嘱报告离线。 |
 | `state/power`、`state/disk` | 设备提供对应指示灯时发布保留的 `ON` / `OFF`。 |
-| `command/power-short`、`command/power-long`、`command/reset` | 非保留的 `PRESS`；须启用 ATX 控制。 |
+| `command/power-short`、`command/power-long`、`command/reset` | 非保留的 `PRESS`；须启用电源控制。 |
 | `result` | 非保留的 `ok`、`failed` 或 `busy`，表示控制请求的结果。 |
 
 Broker 须支持 MQTT 5。命令订阅使用 QoS 0，拒绝保留消息，包括连接期间新发布

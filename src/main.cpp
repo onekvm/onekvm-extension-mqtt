@@ -32,9 +32,9 @@ void check(int result) {
 class Service {
   Config config;
   mosquitto *client = nullptr;
-  bool connected = false, rediscover = true, registry_known = false, atx_known = false;
-  bool atx_available = false, power_led = false, disk_led = false;
-  bool has_power = false, has_disk = false;
+  bool connected = false, rediscover = true, registry_known = false, power_known = false;
+  bool power_available = false, power_led = false, disk_led = false;
+  bool has_power_led = false, has_disk_led = false;
   std::map<std::string, Entity> contributed;
   std::map<std::string, std::string> states;
   std::set<std::string> published;
@@ -114,20 +114,20 @@ class Service {
     Entity online;
     online.id = "online"; online.component = "binary_sensor"; online.name = "Connection"; online.device_class = "connectivity";
     add(online);
-    if (atx_available) {
-      if (has_power) { Entity entity; entity.id = "power"; entity.component = "binary_sensor"; entity.name = "Computer power"; entity.device_class = "power"; add(entity, config.root() + "/atx/availability"); }
-      if (has_disk) { Entity entity; entity.id = "disk"; entity.component = "binary_sensor"; entity.name = "Disk activity"; add(entity, config.root() + "/atx/availability"); }
-      if (config.atx_control) {
+    if (power_available) {
+      if (has_power_led) { Entity entity; entity.id = "power"; entity.component = "binary_sensor"; entity.name = "Computer power"; entity.device_class = "power"; add(entity, config.root() + "/power/availability"); }
+      if (has_disk_led) { Entity entity; entity.id = "disk"; entity.component = "binary_sensor"; entity.name = "Disk activity"; add(entity, config.root() + "/power/availability"); }
+      if (config.power_control) {
         for (const auto &[id, name] : std::map<std::string, std::string>{{"power-short", "Power button"}, {"power-long", "Force power off"}, {"reset", "Reset button"}}) {
           Entity entity; entity.id = id; entity.component = "button"; entity.name = name;
-          add(entity, config.root() + "/atx/availability");
+          add(entity, config.root() + "/power/availability");
         }
       }
     }
     for (const auto &[id, entity] : contributed) add(entity, config.root() + "/extensions/availability");
     // A failed probe is not an empty registry. Keep previous discovery until
     // both capability and contributor discovery have succeeded.
-    if (registry_known && atx_known) {
+    if (registry_known && power_known) {
       for (const auto &old : published) if (!wanted.contains(old)) publish(old, "");
       published = std::move(wanted);
       JSON list(json_object_new_array());
@@ -157,16 +157,16 @@ class Service {
   }
   void snapshot() {
     try {
-      auto value = control("GET", "/api/atx/status");
+      auto value = control("GET", "/api/power/status");
       const bool available = boolean(value.get(), "available");
       const bool power = get(value.get(), "pwr_led") != nullptr;
       const bool disk = get(value.get(), "hdd_led") != nullptr;
-      if (!atx_known || available != atx_available || power != has_power || disk != has_disk) rediscover = true;
-      atx_known = true; atx_available = available; has_power = power; has_disk = disk;
-      changed_state(config.root() + "/atx/availability", available ? "online" : "offline");
+      if (!power_known || available != power_available || power != has_power_led || disk != has_disk_led) rediscover = true;
+      power_known = true; power_available = available; has_power_led = power; has_disk_led = disk;
+      changed_state(config.root() + "/power/availability", available ? "online" : "offline");
       if (available && power) { power_led = boolean(value.get(), "pwr_led"); changed_state(config.root() + "/state/power", power_led ? "ON" : "OFF"); }
       if (available && disk) { disk_led = boolean(value.get(), "hdd_led"); changed_state(config.root() + "/state/disk", disk_led ? "ON" : "OFF"); }
-    } catch (const std::exception &) { changed_state(config.root() + "/atx/availability", "offline"); }
+    } catch (const std::exception &) { changed_state(config.root() + "/power/availability", "offline"); }
     bool entities_ready = registry_known;
     for (const auto &[id, entity] : contributed) {
       if (entity.component == "button") continue;
@@ -193,9 +193,9 @@ class Service {
     const auto prefix = config.root() + "/command/";
     if (!name.starts_with(prefix)) return;
     const auto id = name.substr(prefix.size());
-    if (config.atx_control && atx_available && (id == "power-short" || id == "power-long" || id == "reset")) {
+    if (config.power_control && power_available && (id == "power-short" || id == "power-long" || id == "reset")) {
       command = std::async(std::launch::async, [id] {
-        try { control("POST", "/api/atx/action/" + id); return std::string("ok"); }
+        try { control("POST", "/api/power/action/" + id); return std::string("ok"); }
         catch (const std::exception &) { return std::string("failed"); }
       });
     } else if (const auto entity = contributed.find(id); entity != contributed.end() && entity->second.component == "button" && registry_known) {

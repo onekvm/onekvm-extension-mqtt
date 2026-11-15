@@ -43,7 +43,7 @@
       },
       "columns": 1,
       "settings": [
-        "atx_control",
+        "power_control",
         "allowed_plugins"
       ]
     }
