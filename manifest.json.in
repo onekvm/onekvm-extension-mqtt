@@ -1,5 +1,5 @@
 {
-  "manifest_version": 1,
+  "manifest_version": 2,
   "id": "mqtt",
   "i18n": {
     "default": {
@@ -23,7 +23,8 @@
   "homepage": "https://github.com/onekvm/onekvm-extension-mqtt",
   "entrypoint": "bin/onekvm-mqtt",
   "permissions": [
-    "network"
+    "network",
+    "storage-transaction-write"
   ],
   "capabilities": [
     "power",

@@ -1,4 +1,6 @@
 #include "entity.hpp"
+#include "discovery.hpp"
+#include "userdata.hpp"
 #include <mosquitto.h>
 #if LIBMOSQUITTO_MAJOR < 2 || (LIBMOSQUITTO_MAJOR == 2 && LIBMOSQUITTO_MINOR < 1)
 #include <mqtt_protocol.h>
@@ -8,7 +10,7 @@
 #include <filesystem>
 #include <future>
 #include <iostream>
-#include <set>
+#include <optional>
 #include <thread>
 #include <sys/inotify.h>
 
@@ -30,6 +32,12 @@ void check(int result) {
 }
 
 class Service {
+  struct DiscoveryBatch {
+    DiscoveryTopics wanted;
+    std::set<int> awaiting_ack;
+    bool rejected = false;
+  };
+
   Config config;
   mosquitto *client = nullptr;
   bool connected = false, rediscover = true, registry_known = false, power_known = false;
@@ -37,10 +45,11 @@ class Service {
   bool has_power_led = false, has_disk_led = false;
   std::map<std::string, Entity> contributed;
   std::map<std::string, std::string> states;
-  std::set<std::string> published;
+  DiscoveryTopics published;
+  std::optional<DiscoveryBatch> batch;
   std::future<std::string> command;
   int watcher = -1;
-  Clock::time_point last_state{}, last_reconnect{}, last_watch{};
+  Clock::time_point last_state{}, last_reconnect{}, last_watch{}, discovery_retry{};
   std::string data_path;
 
   void status() const {
@@ -50,8 +59,10 @@ class Service {
     json_object_object_add(state.get(), "pid", json_object_new_int(getpid()));
     atomic_file(runtime_path(), dump(state.get()));
   }
-  void publish(const std::string &name, const std::string &value, bool retained = true) {
-    check(mosquitto_publish(client, nullptr, name.c_str(), static_cast<int>(value.size()), value.data(), 1, retained));
+  int publish(const std::string &name, const std::string &value, bool retained = true) {
+    int id;
+    check(mosquitto_publish(client, &id, name.c_str(), static_cast<int>(value.size()), value.data(), 1, retained));
+    return id;
   }
   void changed_state(const std::string &name, const std::string &value) {
     if (!states.contains(name) || states[name] != value) {
@@ -101,15 +112,19 @@ class Service {
     if (!entity.device_class.empty()) set(value.get(), "device_class", entity.device_class);
     return value;
   }
+  void persist_discovery(const DiscoveryTopics &topics) {
+    if (published == topics) return;
+    write_userdata(data_path, save_discovery(topics));
+    published = topics;
+  }
   void discover() {
-    std::set<std::string> wanted;
+    std::map<std::string, std::string> publications;
     auto add = [&](const Entity &entity, const std::string &availability = "") {
       if (entity.component == "button") subscribe(config.root() + "/command/" + entity.id, true);
       if (!config.discovery) return;
       const std::string name = config.discovery_prefix + "/" + entity.component + "/" + config.device_id + "/" + entity.id + "/config";
       auto value = discovery(entity, availability);
-      publish(name, dump(value.get()));
-      wanted.insert(name);
+      publications.emplace(name, dump(value.get()));
     };
     Entity online;
     online.id = "online"; online.component = "binary_sensor"; online.name = "Connection"; online.device_class = "connectivity";
@@ -125,16 +140,52 @@ class Service {
       }
     }
     for (const auto &[id, entity] : contributed) add(entity, config.root() + "/extensions/availability");
-    // A failed probe is not an empty registry. Keep previous discovery until
-    // both capability and contributor discovery have succeeded.
-    if (registry_known && power_known) {
-      for (const auto &old : published) if (!wanted.contains(old)) publish(old, "");
-      published = std::move(wanted);
-      JSON list(json_object_new_array());
-      for (const auto &name : published) json_object_array_add(list.get(), json_object_new_string(name.c_str()));
-      atomic_file(data_path, dump(list.get()));
-    } else published.insert(wanted.begin(), wanted.end());
+    DiscoveryBatch next;
+    auto journal = published;
+    for (const auto &[name, value] : publications) {
+      next.wanted.insert(name);
+      journal.insert(name);
+    }
+    // Persist every topic before publishing it. Keep superseded topics until
+    // the broker acknowledges their deletion, so a restart can retry it.
+    persist_discovery(journal);
+    // A failed probe is not an empty registry.
+    if (!registry_known || !power_known) next.wanted = std::move(journal);
+    for (const auto &[name, value] : publications) next.awaiting_ack.insert(publish(name, value));
+    for (const auto &old : published) {
+      if (next.wanted.contains(old)) continue;
+      next.awaiting_ack.insert(publish(old, ""));
+      const auto id = discovery_id(old, config);
+      if (id.find("__") != std::string_view::npos) {
+        const auto entity = contributed.find(std::string(id));
+        if (entity == contributed.end() || entity->second.component == "button") {
+          const auto state = config.root() + "/state/" + std::string(id);
+          next.awaiting_ack.insert(publish(state, ""));
+          states.erase(state);
+        }
+      }
+    }
+    batch = std::move(next);
     rediscover = false;
+  }
+  void reconcile_discovery() {
+    if (Clock::now() < discovery_retry) return;
+    try {
+      if (batch) {
+        if (!batch->awaiting_ack.empty()) return;
+        if (batch->rejected) {
+          batch.reset();
+          rediscover = true;
+          throw std::runtime_error("broker rejected a discovery publication");
+        }
+        persist_discovery(batch->wanted);
+        batch.reset();
+      }
+      if (rediscover) discover();
+    } catch (const std::exception &error) {
+      std::cerr << "MQTT discovery update deferred: " << error.what() << '\n';
+      discovery_retry = Clock::now() + std::chrono::seconds(5);
+    }
   }
   void registry() {
     try {
@@ -166,7 +217,10 @@ class Service {
       changed_state(config.root() + "/power/availability", available ? "online" : "offline");
       if (available && power) { power_led = boolean(value.get(), "pwr_led"); changed_state(config.root() + "/state/power", power_led ? "ON" : "OFF"); }
       if (available && disk) { disk_led = boolean(value.get(), "hdd_led"); changed_state(config.root() + "/state/disk", disk_led ? "ON" : "OFF"); }
-    } catch (const std::exception &) { changed_state(config.root() + "/power/availability", "offline"); }
+    } catch (const std::exception &) {
+      power_known = false;
+      changed_state(config.root() + "/power/availability", "offline");
+    }
     bool entities_ready = registry_known;
     for (const auto &[id, entity] : contributed) {
       if (entity.component == "button") continue;
@@ -228,13 +282,7 @@ class Service {
 public:
   explicit Service(Config settings) : config(std::move(settings)), data_path(env("ONEKVM_EXTENSION_DATA") + "/discovery.json") {
     try {
-      auto old = parse(read_file(data_path));
-      if (json_object_is_type(old.get(), json_type_array)) for (std::size_t i = 0; i < json_object_array_length(old.get()); ++i) {
-        auto *value = json_object_array_get_idx(old.get(), i);
-        if (!json_object_is_type(value, json_type_string)) continue;
-        const std::string name(json_object_get_string(value));
-        if (name.size() <= 512 && name.find_first_of("+#\r\n") == std::string::npos && name.find("/" + config.device_id + "/") != std::string::npos && name.ends_with("/config")) published.insert(name);
-      }
+      published = load_discovery(read_file(data_path), config);
     } catch (const std::exception &) { }
     status();
   }
@@ -254,9 +302,11 @@ public:
         self.status();
         if (!self.connected) return;
         self.states.clear();
+        self.registry_known = self.power_known = false;
+        self.rediscover = true;
         self.subscribe(self.config.discovery_prefix + "/status", false);
-        self.registry(); self.snapshot(); self.rediscover = true;
         self.publish(self.config.root() + "/availability", "online");
+        self.registry(); self.snapshot();
       } catch (const std::exception &) { std::cerr << "MQTT initialization failed\n"; }
     });
     mosquitto_disconnect_callback_set(client, [](mosquitto *, void *data, int) {
@@ -266,6 +316,10 @@ public:
     mosquitto_message_callback_set(client, [](mosquitto *, void *data, const mosquitto_message *message) {
       try { if (message && message->payloadlen >= 0 && message->payloadlen <= 64) static_cast<Service *>(data)->message(*message); }
       catch (const std::exception &) { std::cerr << "MQTT command rejected\n"; }
+    });
+    mosquitto_publish_v5_callback_set(client, [](mosquitto *, void *data, int id, int reason, const mosquitto_property *) {
+      auto &pending = static_cast<Service *>(data)->batch;
+      if (pending && pending->awaiting_ack.erase(id) && reason >= 0x80) pending->rejected = true;
     });
     watch();
     bool started = false;
@@ -283,7 +337,7 @@ public:
       watch();
       if (!connected) continue;
       if (Clock::now() - last_state >= std::chrono::seconds(config.interval)) { last_state = Clock::now(); snapshot(); if (!registry_known) registry(); }
-      if (rediscover) discover();
+      reconcile_discovery();
       if (command.valid() && command.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         publish(config.root() + "/result", command.get(), false);
         snapshot();
