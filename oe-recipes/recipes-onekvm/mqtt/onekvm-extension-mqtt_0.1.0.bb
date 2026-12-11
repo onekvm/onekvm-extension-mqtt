@@ -8,7 +8,7 @@ SRC_URI = "${ONEKVM_COMPONENT_GIT_URI}"
 SRCREV = "${ONEKVM_COMPONENT_SRCREV}"
 inherit cmake pkgconfig onekvm-extension
 DEPENDS = "json-c mosquitto"
-RDEPENDS:${PN} += "ca-certificates onekvm-extension-storage-transaction-write"
+RDEPENDS:${PN} += "ca-certificates onekvm-extension-storage-transaction-write onekvm-extension-dedicated-account"
 ONEKVM_EXTENSION_ID = "mqtt"
 ONEKVM_EXTENSION_API_VERSION = "2"
 ONEKVM_EXTENSION_MANIFEST_TEMPLATE = "${S}/manifest.json.in"
