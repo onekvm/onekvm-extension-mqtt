@@ -8,7 +8,7 @@ SRC_URI = "${ONEKVM_COMPONENT_GIT_URI}"
 SRCREV = "${ONEKVM_COMPONENT_SRCREV}"
 inherit cmake pkgconfig onekvm-extension
 DEPENDS = "json-c mosquitto"
-RDEPENDS:${PN} += "ca-certificates onekvm-extension-storage-transaction-write onekvm-extension-dedicated-account"
+RDEPENDS:${PN} += "onekvm-extension-storage-transaction-write onekvm-extension-dedicated-account"
 ONEKVM_EXTENSION_ID = "mqtt"
 ONEKVM_EXTENSION_API_VERSION = "2"
 ONEKVM_EXTENSION_MANIFEST_TEMPLATE = "${S}/manifest.json.in"
@@ -17,3 +17,14 @@ EXTRA_OECMAKE += " \
     -DONEKVM_EXTENSION_VERSION=${PV} \
     -DONEKVM_EXTENSION_ARCH=${TARGET_ARCH} \
 "
+
+# Copy the SONAME entry from the same sysroot used for the link. Keep the
+# private copy out of OE global shlib provider registration.
+PRIVATE_LIBS:${PN} = "libmosquitto.so.1"
+FILES:${PN} += "${ONEKVM_EXTENSION_ROOT}/lib/libmosquitto.so.1"
+
+do_install:append() {
+    install -d ${D}${ONEKVM_EXTENSION_ROOT}/lib
+    install -m 0755 ${RECIPE_SYSROOT}${libdir}/libmosquitto.so.1 \
+        ${D}${ONEKVM_EXTENSION_ROOT}/lib/libmosquitto.so.1
+}
