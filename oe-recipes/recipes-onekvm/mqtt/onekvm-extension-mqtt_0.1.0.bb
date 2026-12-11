@@ -21,7 +21,7 @@ EXTRA_OECMAKE += " \
 # Copy the SONAME entry from the same sysroot used for the link. Keep the
 # private copy out of OE global shlib provider registration.
 PRIVATE_LIBS:${PN} = "libmosquitto.so.1"
-FILES:${PN} += "${ONEKVM_EXTENSION_ROOT}/lib/libmosquitto.so.1"
+FILES:${PN}-dbg += "${ONEKVM_EXTENSION_ROOT}/lib/.debug"
 
 do_install:append() {
     install -d ${D}${ONEKVM_EXTENSION_ROOT}/lib
