@@ -114,8 +114,8 @@ class Integration(unittest.TestCase):
         self.observe()
         for name in ["config", "data", "sockets", "generation"]:
             (self.root / name).mkdir()
-        (self.root / "machine-id").write_text("test107\n")
-        self.device = "onekvm-test107"
+        (self.root / "machine-id").write_text("testdevice\n")
+        self.device = "onekvm-testdevice"
         self.topic = "onekvm/" + self.device
         self.config = {"broker": "127.0.0.1", "broker_port": self.port, "state_interval": 2, "allowed_plugins": "example"}
         self.write_config()
