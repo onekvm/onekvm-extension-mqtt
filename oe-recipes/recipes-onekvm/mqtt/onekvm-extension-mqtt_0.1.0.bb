@@ -19,12 +19,13 @@ EXTRA_OECMAKE += " \
 "
 
 # Copy the SONAME entry from the same sysroot used for the link. Keep the
-# private copy out of OE global shlib provider registration.
+# private copy out of OE global shlib provider registration. The runtime
+# directory also avoids the ldconfig postinst OE adds for lib directories.
 PRIVATE_LIBS:${PN} = "libmosquitto.so.1"
-FILES:${PN}-dbg += "${ONEKVM_EXTENSION_ROOT}/lib/.debug"
+FILES:${PN}-dbg += "${ONEKVM_EXTENSION_ROOT}/runtime/.debug"
 
 do_install:append() {
-    install -d ${D}${ONEKVM_EXTENSION_ROOT}/lib
+    install -d ${D}${ONEKVM_EXTENSION_ROOT}/runtime
     install -m 0755 ${RECIPE_SYSROOT}${libdir}/libmosquitto.so.1 \
-        ${D}${ONEKVM_EXTENSION_ROOT}/lib/libmosquitto.so.1
+        ${D}${ONEKVM_EXTENSION_ROOT}/runtime/libmosquitto.so.1
 }
