@@ -256,6 +256,8 @@ class Integration(unittest.TestCase):
         self.start()
         self.wait(lambda: (legacy, "") in self.messages and old in self.ledger_topics(ledger) and legacy not in self.ledger_topics(ledger))
         self.assertEqual(stat.S_IMODE(ledger.stat().st_mode), 0o600)
+        # The renamed file is visible before the writer processes lease close.
+        self.wait(lambda: self.lease_completions >= 2)
         self.assertEqual(self.lease_completions, 2)
         previous = ledger.stat()
         self.messages.clear()
