@@ -27,4 +27,5 @@ jobs:
     with:
       mode: extension
       extension_id: mqtt
+      recipes: onekvm-extension-mqtt json-c
       test_package: true
